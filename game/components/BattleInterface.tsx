@@ -27,14 +27,14 @@ import {
   unequipItem,
 } from "@/game/engine/InventoryEngine";
 
-import type {
-  InventoryItem,
-  PlayerInventory,
-} from "@/game/types/inventory";
+import type { PlayerInventory } from "@/game/types/inventory";
 
 import { goblinBattlePassages } from "@/game/data/battles/goblinBattle";
 import { mushroomBattlePassages } from "@/game/data/battles/mushroomBattle";
-import type { PlayerCharacter } from "@/game/types/character";
+import type {
+  CharacterClass,
+  PlayerCharacter,
+} from "@/game/types/character";
 
 import { createCharacter } from "@/game/engine/ClassEngine";
 import { addExperience } from "@/game/engine/CharacterEngine";
@@ -65,8 +65,48 @@ const PhaserGame = dynamic(
 type BattleInterfaceProps = {
   storyChoice: StoryChoice;
   enemyId?: "goblin-warrior-01" | "mushroom-scout-01";
-  onVictory?: () => void;
+  onVictory?: (
+    character: PlayerCharacter,
+    inventory: PlayerInventory
+  ) => void;
 };
+
+const classMessageOpeners: Record<CharacterClass, string[]> = {
+  warrior: [
+    "Your shield locks into place.",
+    "You tighten your grip and meet the threat head-on.",
+    "You plant your feet and drive forward with disciplined strength.",
+    "Your armor holds as you press the attack.",
+    "You gather your resolve for one decisive strike.",
+    "Steel flashes as you commit to the final blow.",
+  ],
+  mage: [
+    "Runes ignite around your hands.",
+    "Arcane light gathers as you read the enemy's movement.",
+    "You shape the battlefield with a precise burst of magic.",
+    "A ward shimmers around you as your spell takes form.",
+    "You channel the crystal's power into a focused spell.",
+    "The air crackles as you release your strongest incantation.",
+  ],
+  archer: [
+    "You draw your bow and find the safest line of attack.",
+    "Your sight settles on the enemy's next opening.",
+    "You move through the terrain and loose a measured shot.",
+    "You keep your distance while the next arrow finds its mark.",
+    "You steady your breathing and wait for the perfect weakness.",
+    "Your final arrow flies before the enemy can react.",
+  ],
+};
+
+function getClassSpecificPassages(
+  passages: typeof goblinBattlePassages["protect-village"],
+  characterClass: CharacterClass
+) {
+  return passages.map((passage, index) => ({
+    ...passage,
+    text: `${classMessageOpeners[characterClass][index % classMessageOpeners[characterClass].length]} ${passage.text}`,
+  }));
+}
 
 type BattleAnimation = (
   scene: BattleScene,
@@ -91,7 +131,7 @@ export default function BattleInterface({
 
   const isMushroom = enemyId === "mushroom-scout-01";
   const enemyName = isMushroom ? "Mosscap Stalker" : "Goblin Warrior";
-  const passages = (isMushroom
+  const basePassages = (isMushroom
     ? mushroomBattlePassages
     : goblinBattlePassages)[storyChoice];
   const reward = getStoryReward(storyChoice);
@@ -104,6 +144,11 @@ export default function BattleInterface({
 
   const [character, setCharacter] =
     useState<PlayerCharacter>(INITIAL_CHARACTER);
+
+  const passages = getClassSpecificPassages(
+    basePassages,
+    character.characterClass
+  );
 
   const [characterLoaded, setCharacterLoaded] = useState(false);
 
@@ -885,11 +930,12 @@ export default function BattleInterface({
     if (rewardCollected || !isVictory) return;
 
     const restoredHp = character.maxHp;
-
-    setCharacter((previous) => ({
-      ...previous,
+    const restoredCharacter = {
+      ...character,
       currentHp: restoredHp,
-    }));
+    };
+
+    setCharacter(restoredCharacter);
 
     setBattle((previous) => ({
       ...previous,
@@ -902,30 +948,26 @@ export default function BattleInterface({
       (item) => item.id === reward.id
     );
 
-    if (existingItem) {
-      setRewardCollected(true);
-      onVictory?.();
-      return;
-    }
+    const nextInventory = existingItem
+      ? inventory
+      : addItem(inventory, {
+          id: reward.id,
+          name: reward.name,
+          description: reward.description,
+          type:
+            reward.type === "attack"
+              ? "weapon"
+              : "armor",
+          quantity: 1,
+          equipped: true,
+        });
 
-    const inventoryItem: InventoryItem = {
-      id: reward.id,
-      name: reward.name,
-      description: reward.description,
-      type:
-        reward.type === "attack"
-          ? "weapon"
-          : "armor",
-      quantity: 1,
-      equipped: true,
-    };
-
-    setInventory((previous) =>
-      addItem(previous, inventoryItem)
-    );
-
+    setInventory(nextInventory);
     setRewardCollected(true);
-    onVictory?.();
+    // Pass the final reward state so the parent cannot save the stale
+    // pre-reward character over the newly earned level and experience.
+    onVictory?.(restoredCharacter, nextInventory);
+
   }
 
   // --------------------------------------------------
@@ -1441,7 +1483,7 @@ export default function BattleInterface({
                     </button>
                   ) : (
                     <button
-                      onClick={onVictory}
+                      onClick={() => onVictory?.(character, inventory)}
                       className="mt-3 w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
                     >
                       Next

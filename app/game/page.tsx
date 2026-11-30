@@ -27,6 +27,7 @@ import {
 
 import type { StoryDecisions } from "@/game/types/story";
 import type { PlayerCharacter } from "@/game/types/character";
+import type { PlayerInventory } from "@/game/types/inventory";
 
 import BattleInterface from "@/game/components/BattleInterface";
 
@@ -241,17 +242,31 @@ export default function GamePage() {
     setSaveMessage("");
   }
 
-  function navigateToNode(nodeId: string) {
+  function navigateToNode(
+    nodeId: string,
+    characterOverride?: PlayerCharacter,
+    inventoryOverride?: PlayerInventory
+  ) {
     const nextVisitedNodeIds = visitedNodeIds.includes(nodeId)
       ? visitedNodeIds
       : [...visitedNodeIds, nodeId];
 
     const savedGame = loadGame();
 
-    if (character && savedGame) {
+    const characterToSave = characterOverride ?? character;
+    const inventoryToSave =
+      inventoryOverride ?? savedGame?.inventory;
+
+    if (characterToSave && inventoryToSave) {
+      // Keep the page state in sync with reward state before the automatic
+      // save effect runs, otherwise it can write the pre-level-up character.
+      if (characterOverride) {
+        setCharacter(characterOverride);
+      }
+
       void saveGame(
-        character,
-        savedGame.inventory,
+        characterToSave,
+        inventoryToSave,
         nodeId,
         decisions,
         null,
@@ -595,11 +610,13 @@ export default function GamePage() {
                 key={`${currentNode.enemyId ?? "goblin-warrior-01"}-${storyChoice}-${battleReplayVersion}`}
                 storyChoice={storyChoice}
                 enemyId={currentNode.enemyId}
-                onVictory={() => {
+                onVictory={(rewardedCharacter, rewardedInventory) => {
                   navigateToNode(
                     currentNode.enemyId === "mushroom-scout-01"
                       ? "chapter2-aftermath"
-                      : "goblin-aftermath"
+                      : "goblin-aftermath",
+                    rewardedCharacter,
+                    rewardedInventory
                   );
                   setSaveMessage("");
                 }}
