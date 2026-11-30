@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   BookOpen,
   Play,
@@ -80,6 +81,7 @@ const classOptions = [
 ];
 
 export default function Home() {
+  const router = useRouter();
   const [showSettings, setShowSettings] = useState(false);
   const [showCharacterCreation, setShowCharacterCreation] = useState(false);
   const [showSaveSlots, setShowSaveSlots] = useState(false);
@@ -203,7 +205,7 @@ export default function Home() {
       return;
     }
 
-    window.location.href = "/game";
+    router.push("/game");
   }
 
   function continueAdventure(slotId: string) {
@@ -218,7 +220,7 @@ export default function Home() {
       return;
     }
 
-    window.location.href = "/game";
+    router.push("/game");
   }
 
   function createNewAdventureFromSlots() {

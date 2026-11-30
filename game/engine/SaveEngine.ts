@@ -11,6 +11,7 @@ import {
 
 export type SavedBattleState = {
   storyChoice: StoryChoice;
+  enemyId?: "goblin-warrior-01" | "mushroom-scout-01";
   battle: BattleState;
   round: number;
   activeSkills: ActiveSkillState;
@@ -26,6 +27,7 @@ export type GameSaveData = {
   inventory: PlayerInventory;
   currentNodeId: string;
   decisions: Record<string, string>;
+  visitedNodeIds?: string[];
   savedAt: string;
   battleState?: SavedBattleState;
 };
@@ -436,7 +438,8 @@ export async function saveGame(
   inventory: PlayerInventory,
   currentNodeId: string,
   decisions: Record<string, string>,
-  battleState?: SavedBattleState | null
+  battleState?: SavedBattleState | null,
+  visitedNodeIds?: string[]
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
 
@@ -461,6 +464,10 @@ export async function saveGame(
       inventory,
       currentNodeId,
       decisions,
+      visitedNodeIds:
+        visitedNodeIds ??
+        existingSave?.visitedNodeIds ??
+        [currentNodeId],
       savedAt: new Date().toISOString(),
 
       ...(battleState === null

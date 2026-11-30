@@ -2,6 +2,7 @@
 import Phaser from "phaser";
 
 type PlayerClass = "warrior" | "archer" | "mage";
+type EnemyId = "goblin-warrior-01" | "mushroom-scout-01";
 
 type BattleActionCallback = () => void;
 
@@ -16,6 +17,7 @@ export default class BattleScene extends Phaser.Scene {
   private enemyStartX = 0;
 
   private playerClass: PlayerClass = "warrior";
+  private enemyId: EnemyId = "goblin-warrior-01";
 
   private isAttacking = false;
   private isPlayerDead = false;
@@ -32,6 +34,10 @@ export default class BattleScene extends Phaser.Scene {
 
   private readonly playerScale = 0.65;
   private readonly enemyScale = 0.55;
+
+  private get enemyDisplayScale() {
+    return this.enemyId === "mushroom-scout-01" ? 0.8 : this.enemyScale;
+  }
 
   private get playerPrefix() {
     return {
@@ -65,6 +71,30 @@ export default class BattleScene extends Phaser.Scene {
         death: "mage-hurt",
       },
     }[this.playerClass];
+  }
+
+  private get enemyAnimations() {
+    return this.enemyId === "mushroom-scout-01"
+      ? {
+          idle: "mushroom-idle",
+          walk: "mushroom-walk",
+          attack: "mushroom-attack",
+          hurt: "mushroom-hurt",
+          death: "mushroom-death",
+        }
+      : {
+          idle: "goblin-idle",
+          walk: "goblin-walk",
+          attack: "goblin-attack",
+          hurt: "goblin-hurt",
+          death: "goblin-death",
+        };
+  }
+
+  private get enemyName() {
+    return this.enemyId === "mushroom-scout-01"
+      ? "MOSSCAP STALKER"
+      : "GOBLIN WARRIOR";
   }
 
   constructor() {
@@ -213,7 +243,7 @@ export default class BattleScene extends Phaser.Scene {
     );
 
     this.player.setScale(this.playerScale);
-    this.enemy.setScale(this.enemyScale);
+    this.enemy.setScale(this.enemyDisplayScale);
 
     this.player.setAlpha(1);
     this.enemy.setAlpha(1);
@@ -222,7 +252,7 @@ export default class BattleScene extends Phaser.Scene {
     this.enemy.clearTint();
 
     this.player.play(this.playerAnimations.idle);
-    this.enemy.play("goblin-idle");
+    this.enemy.play(this.enemyAnimations.idle);
 
     this.playerBreathingTween?.remove();
     this.enemyBreathingTween?.remove();
@@ -240,10 +270,15 @@ export default class BattleScene extends Phaser.Scene {
     const archerPath = "/assets/characters/archer/forest-archer/";
     const magePath = "/assets/characters/mage/cozy-witch/";
     const goblinPath = "/assets/enemies/goblin/";
+    const mushroomPath = "/assets/enemies/mushroom/";
 
     this.load.image(
       "forest-battle",
       "/assets/backgrounds/forest-battle.png"
+    );
+    this.load.image(
+      "forest-path-day",
+      "/assets/backgrounds/forest_path_day.png"
     );
 
     // Warrior
@@ -260,6 +295,14 @@ export default class BattleScene extends Phaser.Scene {
         `knight-${animation}`,
         `${knightPath}moss-knight-${animation}.png`,
         `${knightPath}moss-knight-${animation}.json`
+      );
+    });
+
+    ["idle", "walk", "attack", "hurt", "death"].forEach((animation) => {
+      this.load.atlas(
+        `mushroom-${animation}`,
+        `${mushroomPath}mushroom-${animation}.png`,
+        `${mushroomPath}mushroom-${animation}.json`
       );
     });
 
@@ -317,16 +360,26 @@ export default class BattleScene extends Phaser.Scene {
     const { width, height } = this.scale;
 
     this.playerClass = this.resolvePlayerClass();
+    const registeredEnemy = this.registry.get("enemyId");
+    this.enemyId = registeredEnemy === "mushroom-scout-01"
+      ? "mushroom-scout-01"
+      : "goblin-warrior-01";
 
     this.cameras.main.setBackgroundColor("#171629");
 
-    this.add.image(
+    const background = this.add.image(
       width / 2,
       height / 2 - 70,
-      "forest-battle"
+      this.enemyId === "mushroom-scout-01"
+        ? "forest-path-day"
+        : "forest-battle"
     )
       .setDisplaySize(width, height)
       .setDepth(-10);
+
+    if (this.enemyId === "mushroom-scout-01") {
+      this.createChapterTwoAtmosphere(width, height, background);
+    }
 
     this.createEnvironmentalLighting(width, height);
     this.createDustParticles(width, height);
@@ -362,7 +415,7 @@ export default class BattleScene extends Phaser.Scene {
       }
     ).setOrigin(0.5).setDepth(20);
 
-    this.add.text(width * 0.75, height - 50, "GOBLIN", {
+    this.add.text(width * 0.75, height - 50, this.enemyName, {
       fontSize: "16px",
       color: "#ffffff",
       fontStyle: "bold",
@@ -372,6 +425,7 @@ export default class BattleScene extends Phaser.Scene {
 
     this.createPlayerAnimations();
     this.createGoblinAnimations();
+    this.createMushroomAnimations();
 
     // Player
     this.player = this.add.sprite(
@@ -389,13 +443,13 @@ export default class BattleScene extends Phaser.Scene {
     this.enemy = this.add.sprite(
       width * 0.75,
       height - 95,
-      "goblin-idle"
+      this.enemyAnimations.idle
     );
 
     this.enemy.setOrigin(0.5, 1);
-    this.enemy.setScale(this.enemyScale);
+    this.enemy.setScale(this.enemyDisplayScale);
     this.enemy.setDepth(2);
-    this.enemy.play("goblin-idle");
+    this.enemy.play(this.enemyAnimations.idle);
 
     this.playerStartX = this.player.x;
     this.enemyStartX = this.enemy.x;
@@ -589,6 +643,48 @@ export default class BattleScene extends Phaser.Scene {
     );
   }
 
+  private createMushroomAnimations() {
+    this.createAtlasAnimation(
+      "mushroom-idle",
+      "mushroom-idle",
+      "mushroom-idle-",
+      5,
+      -1
+    );
+
+    this.createAtlasAnimation(
+      "mushroom-walk",
+      "mushroom-walk",
+      "mushroom-walk-",
+      12,
+      -1
+    );
+
+    this.createAtlasAnimation(
+      "mushroom-attack",
+      "mushroom-attack",
+      "mushroom-attack-",
+      16,
+      0
+    );
+
+    this.createAtlasAnimation(
+      "mushroom-hurt",
+      "mushroom-hurt",
+      "mushroom-hurt-",
+      18,
+      0
+    );
+
+    this.createAtlasAnimation(
+      "mushroom-death",
+      "mushroom-death",
+      "mushroom-death-",
+      16,
+      0
+    );
+  }
+
   // --------------------------------------------------
   // ENVIRONMENTAL LIGHTING
   // --------------------------------------------------
@@ -702,6 +798,104 @@ export default class BattleScene extends Phaser.Scene {
       scaleX: 1.08,
       scaleY: 1.05,
       duration: 4500,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+  }
+
+  private createChapterTwoAtmosphere(
+    width: number,
+    height: number,
+    background: Phaser.GameObjects.Image
+  ) {
+    this.tweens.add({
+      targets: background,
+      x: width / 2 + 8,
+      scaleX: 1.035,
+      scaleY: 1.035,
+      duration: 12000,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+
+    const sunRays = [
+      { x: width * 0.18, y: height * 0.18, rotation: 0.24, alpha: 0.09 },
+      { x: width * 0.36, y: height * 0.16, rotation: 0.12, alpha: 0.07 },
+      { x: width * 0.56, y: height * 0.2, rotation: -0.1, alpha: 0.06 },
+    ];
+
+    sunRays.forEach((ray, index) => {
+      const beam = this.add.triangle(
+        ray.x,
+        ray.y,
+        -38,
+        0,
+        38,
+        0,
+        150,
+        height * 0.8,
+        0xfff0ad,
+        ray.alpha
+      );
+
+      beam.setRotation(ray.rotation);
+      beam.setDepth(-7.5);
+      beam.setBlendMode(Phaser.BlendModes.SCREEN);
+
+      this.tweens.add({
+        targets: beam,
+        alpha: ray.alpha * 0.35,
+        rotation: ray.rotation + (index % 2 === 0 ? 0.04 : -0.04),
+        duration: 5000 + index * 800,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+    });
+
+    for (let index = 0; index < 18; index += 1) {
+      const x = Phaser.Math.Between(25, width - 25);
+      const y = Phaser.Math.Between(60, height - 90);
+      const size = Phaser.Math.FloatBetween(1.5, 3);
+      const glow = this.add.circle(x, y, size * 4, 0xffd978, 0.12);
+      const spore = this.add.circle(x, y, size, 0xfff1ad, 0.7);
+
+      glow.setDepth(-4).setBlendMode(Phaser.BlendModes.SCREEN);
+      spore.setDepth(-3).setBlendMode(Phaser.BlendModes.SCREEN);
+
+      this.tweens.add({
+        targets: [glow, spore],
+        x: x + Phaser.Math.Between(-55, 55),
+        y: y - Phaser.Math.Between(25, 80),
+        alpha: 0.08,
+        duration: Phaser.Math.Between(3500, 7000),
+        delay: Phaser.Math.Between(0, 2500),
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+    }
+
+    const atmosphereGlow = this.add.ellipse(
+      width * 0.3,
+      height * 0.6,
+      width * 0.65,
+      height * 0.4,
+      0xf7ce72,
+      0.055
+    );
+
+    atmosphereGlow.setDepth(-6);
+    atmosphereGlow.setBlendMode(Phaser.BlendModes.SCREEN);
+
+    this.tweens.add({
+      targets: atmosphereGlow,
+      alpha: 0.1,
+      scaleX: 1.08,
+      scaleY: 1.04,
+      duration: 4200,
       yoyo: true,
       repeat: -1,
       ease: "Sine.easeInOut",
@@ -1250,13 +1444,13 @@ export default class BattleScene extends Phaser.Scene {
             1
           );
 
-          this.enemy.play("goblin-hurt");
+          this.enemy.play(this.enemyAnimations.hurt);
 
           this.enemy.once(
             Phaser.Animations.Events.ANIMATION_COMPLETE,
             (animation: Phaser.Animations.Animation) => {
-              if (animation.key === "goblin-hurt") {
-                this.enemy.play("goblin-idle");
+              if (animation.key === this.enemyAnimations.hurt) {
+                this.enemy.play(this.enemyAnimations.idle);
               }
             }
           );
@@ -1314,13 +1508,13 @@ export default class BattleScene extends Phaser.Scene {
           1
         );
 
-        this.enemy.play("goblin-hurt");
+        this.enemy.play(this.enemyAnimations.hurt);
 
         this.enemy.once(
           Phaser.Animations.Events.ANIMATION_COMPLETE,
           (animation: Phaser.Animations.Animation) => {
-            if (animation.key === "goblin-hurt") {
-              this.enemy.play("goblin-idle");
+            if (animation.key === this.enemyAnimations.hurt) {
+              this.enemy.play(this.enemyAnimations.idle);
             }
           }
         );
@@ -1613,7 +1807,7 @@ export default class BattleScene extends Phaser.Scene {
     const targetX = this.player.x + 115;
 
     this.playAnticipation(this.enemy, -1, () => {
-      this.enemy.play("goblin-walk");
+      this.enemy.play(this.enemyAnimations.walk);
 
       this.tweens.add({
         targets: this.enemy,
@@ -1622,7 +1816,7 @@ export default class BattleScene extends Phaser.Scene {
         ease: "Power2",
 
         onComplete: () => {
-          this.enemy.play("goblin-attack");
+          this.enemy.play(this.enemyAnimations.attack);
 
           let goblinAttackFinished = false;
           let playerHurtFinished = false;
@@ -1639,7 +1833,7 @@ export default class BattleScene extends Phaser.Scene {
           this.enemy.once(
             Phaser.Animations.Events.ANIMATION_COMPLETE,
             (animation: Phaser.Animations.Animation) => {
-              if (animation.key === "goblin-attack") {
+              if (animation.key === this.enemyAnimations.attack) {
                 goblinAttackFinished = true;
                 finishRetaliation();
               }
@@ -1690,7 +1884,7 @@ export default class BattleScene extends Phaser.Scene {
   // --------------------------------------------------
 
   private returnGoblin() {
-    this.enemy.play("goblin-walk");
+    this.enemy.play(this.enemyAnimations.walk);
 
     this.tweens.add({
       targets: this.enemy,
@@ -1699,7 +1893,7 @@ export default class BattleScene extends Phaser.Scene {
       ease: "Power2",
 
       onComplete: () => {
-        this.enemy.play("goblin-idle");
+        this.enemy.play(this.enemyAnimations.idle);
 
         if (!this.isPlayerDead) {
           this.player.play(this.playerAnimations.idle);
@@ -1932,12 +2126,12 @@ export default class BattleScene extends Phaser.Scene {
     this.pauseBreathing(this.enemy);
     this.tweens.killTweensOf(this.enemy);
 
-    this.enemy.play("goblin-death");
+    this.enemy.play(this.enemyAnimations.death);
 
     this.enemy.once(
       Phaser.Animations.Events.ANIMATION_COMPLETE,
       (animation: Phaser.Animations.Animation) => {
-        if (animation.key !== "goblin-death") {
+        if (animation.key !== this.enemyAnimations.death) {
           return;
         }
 

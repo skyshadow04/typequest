@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -11,6 +12,9 @@ import {
   Shield,
   Save,
   CheckCircle,
+  House,
+  Map,
+  LockKeyhole,
 } from "lucide-react";
 
 import { chapter1 } from "@/game/data/chapters/chapter1";
@@ -41,11 +45,16 @@ import {
 import { INITIAL_INVENTORY } from "@/game/engine/InventoryEngine";
 
 export default function GamePage() {
+  const router = useRouter();
   const [currentNodeId, setCurrentNodeId] = useState(
     chapter1.initialNodeId
   );
 
   const [decisions, setDecisions] = useState<StoryDecisions>({});
+  const [visitedNodeIds, setVisitedNodeIds] = useState<string[]>([
+    chapter1.initialNodeId,
+  ]);
+  const [battleReplayVersion, setBattleReplayVersion] = useState(0);
   const [character, setCharacter] = useState<PlayerCharacter | null>(null);
 
   const [gameLoaded, setGameLoaded] = useState(false);
@@ -106,6 +115,11 @@ export default function GamePage() {
         if (savedNode) {
           setCurrentNodeId(savedGame.currentNodeId);
           setDecisions(savedGame.decisions as StoryDecisions);
+          setVisitedNodeIds(
+            savedGame.visitedNodeIds?.length
+              ? savedGame.visitedNodeIds
+              : [savedGame.currentNodeId]
+          );
         }
 
         setGameLoaded(true);
@@ -139,7 +153,9 @@ export default function GamePage() {
       character,
       inventory,
       currentNodeId,
-      decisions
+      decisions,
+      undefined,
+      visitedNodeIds
     ).then((success) => {
       if (!active) return;
 
@@ -155,9 +171,10 @@ export default function GamePage() {
     return () => {
       active = false;
     };
-  }, [currentNodeId, decisions, gameLoaded, character]);
+  }, [currentNodeId, decisions, gameLoaded, character, visitedNodeIds]);
 
   const currentNode = getStoryNode(chapter1, currentNodeId);
+  const chapterNumber = currentNodeId.startsWith("chapter2") ? 2 : 1;
 
   // MANUAL SAVE
   async function handleManualSave() {
@@ -177,7 +194,9 @@ export default function GamePage() {
       character,
       inventory,
       currentNodeId,
-      decisions
+      decisions,
+      undefined,
+      visitedNodeIds
     );
 
     setSaveError(!success);
@@ -195,7 +214,7 @@ export default function GamePage() {
     const nextNodeId = getNextNodeId(currentNode);
 
     if (nextNodeId) {
-      setCurrentNodeId(nextNodeId);
+      navigateToNode(nextNodeId);
       setSaveMessage("");
     }
   }
@@ -218,13 +237,56 @@ export default function GamePage() {
         selectedChoice.decisionValue,
     }));
 
-    setCurrentNodeId(selectedChoice.nextNodeId);
+    navigateToNode(selectedChoice.nextNodeId);
     setSaveMessage("");
   }
 
-  function restartStory() {
+  function navigateToNode(nodeId: string) {
+    const nextVisitedNodeIds = visitedNodeIds.includes(nodeId)
+      ? visitedNodeIds
+      : [...visitedNodeIds, nodeId];
+
+    const savedGame = loadGame();
+
+    if (character && savedGame) {
+      void saveGame(
+        character,
+        savedGame.inventory,
+        nodeId,
+        decisions,
+        null,
+        nextVisitedNodeIds
+      );
+    }
+
+    // A completed encounter can be selected again from the story map.
+    // Change the key so the battle component mounts with a fresh fight,
+    // even when the player clicks the encounter that is already selected.
+    if (getStoryNode(chapter1, nodeId)?.type === "combat") {
+      setBattleReplayVersion((version) => version + 1);
+    }
+
+    setCurrentNodeId(nodeId);
+    setVisitedNodeIds(nextVisitedNodeIds);
+  }
+
+  async function restartStory() {
+    const savedGame = loadGame();
+
+    if (character && savedGame) {
+      await saveGame(
+        character,
+        savedGame.inventory,
+        chapter1.initialNodeId,
+        {},
+        null,
+        [chapter1.initialNodeId]
+      );
+    }
+
     setCurrentNodeId(chapter1.initialNodeId);
     setDecisions({});
+    setVisitedNodeIds([chapter1.initialNodeId]);
     setSaveMessage("");
   }
 
@@ -260,7 +322,7 @@ export default function GamePage() {
 
           <button
             onClick={() => {
-              window.location.href = "/";
+              router.push("/");
             }}
             className="bg-amber-500 hover:bg-amber-400 text-black font-bold px-6 py-3 rounded-lg transition"
           >
@@ -276,13 +338,105 @@ export default function GamePage() {
   }
 
   const storyChoice =
-    decisions["first-choice"] === "investigate-forest"
+    decisions["first-choice"] === "investigate-forest" ||
+    decisions["chapter-two-choice"] === "study-bloom"
       ? "investigate-forest"
       : "protect-village";
 
+  const storyCheckpoints = [
+    { id: "opening", chapter: 1, label: "The Shattered Crystal" },
+    { id: "village-choice", chapter: 1, label: "A Cry for Help" },
+    { id: "goblin-encounter", chapter: 1, label: "The First Encounter" },
+    { id: "goblin-aftermath", chapter: 1, label: "The Ember Map" },
+    { id: "chapter-one-end", chapter: 1, label: "The Road Ahead" },
+    { id: "chapter2-opening", chapter: 2, label: "The Blooming Dark" },
+    { id: "chapter2-choice", chapter: 2, label: "The Sporebound Path" },
+    { id: "chapter2-mushroom-encounter", chapter: 2, label: "The Mosscap Stalker" },
+    { id: "chapter2-aftermath", chapter: 2, label: "Seeds of a Secret" },
+    { id: "chapter2-end", chapter: 2, label: "The Forest Remembers" },
+  ];
+
+  const checkpointsByChapter = [1, 2].map((chapter) => ({
+    chapter,
+    items: storyCheckpoints.filter((checkpoint) => checkpoint.chapter === chapter),
+  }));
+
+  // Older save slots may not have visitedNodeIds yet. In that case, use the
+  // current story position to unlock every earlier checkpoint as well.
+  const currentCheckpointIndex = storyCheckpoints.findIndex(
+    (checkpoint) => checkpoint.id === currentNodeId
+  );
+
   return (
-    <main className="min-h-screen bg-[#100f19] text-white p-6">
-      <div className="max-w-4xl mx-auto">
+    <main className="min-h-screen bg-[#100f19] p-4 text-white sm:p-6">
+      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+        <aside className="h-fit rounded-xl border border-white/10 bg-white/5 p-4 lg:sticky lg:top-6">
+          <button
+            onClick={() => router.push("/")}
+            className="mb-5 flex w-full items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-left text-sm text-gray-300 transition hover:border-amber-400 hover:text-amber-300"
+          >
+            <House size={16} />
+            Back to Dashboard
+          </button>
+
+          <div className="mb-4 flex items-center gap-2 text-amber-300">
+            <Map size={18} />
+            <div>
+              <p className="text-[10px] uppercase tracking-widest text-gray-500">
+                Story map
+              </p>
+              <p className="text-sm font-bold">Chapter {chapterNumber}</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {checkpointsByChapter.map(({ chapter, items }) => (
+              <section key={chapter}>
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+                  Chapter {chapter}
+                </p>
+                <div className="space-y-1">
+                  {items.map((checkpoint) => {
+                    const checkpointIndex = storyCheckpoints.findIndex(
+                      (item) => item.id === checkpoint.id
+                    );
+                    const unlocked =
+                      visitedNodeIds.includes(checkpoint.id) ||
+                      (currentCheckpointIndex >= 0 &&
+                        checkpointIndex >= 0 &&
+                        checkpointIndex <= currentCheckpointIndex);
+                    const active = currentNodeId === checkpoint.id;
+
+                    return (
+                      <button
+                        key={checkpoint.id}
+                        disabled={!unlocked}
+                        onClick={() => {
+                          if (unlocked) {
+                            navigateToNode(checkpoint.id);
+                            setSaveMessage("Returned to story checkpoint.");
+                          }
+                        }}
+                        className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs transition ${
+                          active
+                            ? "bg-amber-500/20 text-amber-300"
+                            : unlocked
+                              ? "text-gray-300 hover:bg-white/10 hover:text-white"
+                              : "cursor-not-allowed text-gray-600"
+                        }`}
+                      >
+                        {unlocked ? <CheckCircle size={13} /> : <LockKeyhole size={13} />}
+                        <span className="truncate">{checkpoint.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        </aside>
+
+        <div>
 
         {/* HEADER */}
         <header className="flex flex-col sm:flex-row justify-between gap-4 items-start sm:items-center mb-8">
@@ -292,7 +446,9 @@ export default function GamePage() {
             </p>
 
             <h1 className="text-2xl font-bold">
-              {chapter1.title}
+              {chapterNumber === 2
+                ? "The Blooming Dark"
+                : chapter1.title}
             </h1>
 
             <p className="text-sm text-gray-400 mt-1">
@@ -345,7 +501,7 @@ export default function GamePage() {
             <BookOpen size={20} />
 
             <span className="text-sm tracking-widest uppercase">
-              Chapter 1
+              Chapter {chapterNumber}
             </span>
           </div>
 
@@ -368,6 +524,7 @@ export default function GamePage() {
           {currentNode.type === "narrative" && (
             <button
               onClick={handleContinue}
+              disabled={currentNode.nextNodeId === currentNode.id}
               className="flex items-center gap-3 bg-amber-500 hover:bg-amber-400 text-black font-bold px-6 py-3 rounded-lg transition"
             >
               Continue Story
@@ -424,8 +581,9 @@ export default function GamePage() {
                 </h3>
 
                 <p className="text-gray-300">
-                  A Goblin Warrior is blocking your path.
-                  Prepare to fight!
+                  {currentNode.enemyId === "mushroom-scout-01"
+                    ? "A Mosscap Stalker is blocking your path. Prepare to fight!"
+                    : "A Goblin Warrior is blocking your path. Prepare to fight!"}
                 </p>
 
                 <p className="text-sm text-gray-400 mt-3">
@@ -434,8 +592,17 @@ export default function GamePage() {
               </div>
 
               <BattleInterface
-                key={storyChoice}
+                key={`${currentNode.enemyId ?? "goblin-warrior-01"}-${storyChoice}-${battleReplayVersion}`}
                 storyChoice={storyChoice}
+                enemyId={currentNode.enemyId}
+                onVictory={() => {
+                  navigateToNode(
+                    currentNode.enemyId === "mushroom-scout-01"
+                      ? "chapter2-aftermath"
+                      : "goblin-aftermath"
+                  );
+                  setSaveMessage("");
+                }}
               />
             </div>
           )}
@@ -449,7 +616,7 @@ export default function GamePage() {
 
           {Object.keys(decisions).length === 0 ? (
             <p className="text-sm text-gray-500">
-              You haven't made any decisions yet.
+              You haven&apos;t made any decisions yet.
             </p>
           ) : (
             Object.entries(decisions).map(([key, value]) => (
@@ -462,6 +629,7 @@ export default function GamePage() {
             ))
           )}
         </section>
+        </div>
       </div>
     </main>
   );

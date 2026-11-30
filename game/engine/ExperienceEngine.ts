@@ -14,6 +14,11 @@ export const EXPERIENCE_REWARDS: Record<
     enemyName: "Goblin Warrior",
     experience: 50,
   },
+  "mushroom-scout-01": {
+    enemyId: "mushroom-scout-01",
+    enemyName: "Mosscap Stalker",
+    experience: 75,
+  },
 };
 
 export function getExperienceReward(

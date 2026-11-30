@@ -30,6 +30,7 @@ export type CombatNode = {
   title: string;
   paragraphs: string[];
   encounterId: string;
+  enemyId?: "goblin-warrior-01" | "mushroom-scout-01";
 };
 
 export type StoryNode =

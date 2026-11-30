@@ -33,6 +33,7 @@ import type {
 } from "@/game/types/inventory";
 
 import { goblinBattlePassages } from "@/game/data/battles/goblinBattle";
+import { mushroomBattlePassages } from "@/game/data/battles/mushroomBattle";
 import type { PlayerCharacter } from "@/game/types/character";
 
 import { createCharacter } from "@/game/engine/ClassEngine";
@@ -63,6 +64,8 @@ const PhaserGame = dynamic(
 
 type BattleInterfaceProps = {
   storyChoice: StoryChoice;
+  enemyId?: "goblin-warrior-01" | "mushroom-scout-01";
+  onVictory?: () => void;
 };
 
 type BattleAnimation = (
@@ -70,38 +73,10 @@ type BattleAnimation = (
   done: () => void
 ) => void;
 
-const CLASS_TYPING_PASSAGES: Record<
-  PlayerCharacter["characterClass"],
-  string[]
-> = {
-  warrior: [
-    "Raise your shield and stand firm against the goblin assault.",
-    "Strike with courage and protect the people of Eldoria.",
-    "Brace your stance, find the opening, and deliver a heavy blow.",
-    "A true warrior never abandons those who stand behind them.",
-    "Hold the line and let your courage overcome your fear.",
-    "With one final strike, drive the goblin from the battlefield.",
-  ],
-  mage: [
-    "Ignis arcanum, awaken the flame within my hands.",
-    "By ancient wisdom, let the arcane barrier protect me.",
-    "Gather the scattered mana and unleash its hidden power.",
-    "Lumos aeternum, reveal the weakness of my enemy.",
-    "The stars align as the spell flows through my spirit.",
-    "Fulminis ultima, let the final bolt end this battle.",
-  ],
-  archer: [
-    "Draw the bowstring slowly and keep your breathing steady.",
-    "Choose the target, measure the distance, and aim true.",
-    "A steady hand sends the arrow straight through the opening.",
-    "Stay silent, watch the movement, and never waste a shot.",
-    "Track the enemy carefully and release at the perfect moment.",
-    "One precise arrow will bring this encounter to an end.",
-  ],
-};
-
 export default function BattleInterface({
   storyChoice,
+  enemyId = "goblin-warrior-01",
+  onVictory,
 }: BattleInterfaceProps) {
   const battleSceneRef = useRef<BattleScene | null>(null);
 
@@ -114,7 +89,11 @@ export default function BattleInterface({
   // Prevent duplicate typing callbacks during terminal animations.
   const terminalResolutionRef = useRef(false);
 
-  const passages = goblinBattlePassages[storyChoice];
+  const isMushroom = enemyId === "mushroom-scout-01";
+  const enemyName = isMushroom ? "Mosscap Stalker" : "Goblin Warrior";
+  const passages = (isMushroom
+    ? mushroomBattlePassages
+    : goblinBattlePassages)[storyChoice];
   const reward = getStoryReward(storyChoice);
 
   const [battle, setBattle] = useState(INITIAL_BATTLE_STATE);
@@ -141,7 +120,7 @@ export default function BattleInterface({
 
   const xpAwardedRef = useRef(false);
 
-  const xpReward = getExperienceReward("goblin-warrior-01");
+  const xpReward = getExperienceReward(enemyId);
   const classSkill = getClassSkill(character.characterClass);
 
   const [currentPassageId, setCurrentPassageId] = useState(
@@ -155,21 +134,6 @@ export default function BattleInterface({
   const currentPassage =
     passages.find((passage) => passage.id === currentPassageId) ??
     passages[0];
-
-  const currentPassageIndex = Math.max(
-    0,
-    passages.findIndex(
-      (passage) => passage.id === currentPassage.id
-    )
-  );
-
-  const classPassages =
-    CLASS_TYPING_PASSAGES[character.characterClass];
-
-  const classTypingPassage =
-    classPassages[
-      currentPassageIndex % classPassages.length
-    ] ?? currentPassage.text;
 
   const difficulty =
     round + 1 < 2
@@ -199,6 +163,7 @@ export default function BattleInterface({
   const hasStoryReward = inventory.items.some(
     (item) => item.id === reward.id
   );
+  const rewardReady = rewardCollected || hasStoryReward;
 
   const playerHpPercentage =
     battle.playerMaxHp > 0
@@ -358,7 +323,7 @@ export default function BattleInterface({
     const loadedInventory =
       savedGame?.inventory ?? INITIAL_INVENTORY;
 
-    setInventory(loadedInventory);
+    queueMicrotask(() => setInventory(loadedInventory));
 
     const startingHp = Math.min(
       Math.max(
@@ -373,56 +338,59 @@ export default function BattleInterface({
       currentHp: startingHp,
     };
 
-    setCharacter(loadedCharacter);
+    queueMicrotask(() => setCharacter(loadedCharacter));
 
     const savedBattle = savedGame?.battleState;
 
-    if (
-      savedBattle &&
-      savedBattle.storyChoice === storyChoice &&
-      savedBattle.battle &&
-      typeof savedBattle.battle.playerHp === "number" &&
-      typeof savedBattle.battle.enemyHp === "number"
-    ) {
-      setBattle(savedBattle.battle);
-      setRound(savedBattle.round ?? 0);
+    queueMicrotask(() => {
+      if (
+        savedBattle &&
+        savedBattle.storyChoice === storyChoice &&
+      (!savedBattle.enemyId || savedBattle.enemyId === enemyId) &&
+        savedBattle.battle &&
+        typeof savedBattle.battle.playerHp === "number" &&
+        typeof savedBattle.battle.enemyHp === "number"
+      ) {
+        setBattle(savedBattle.battle);
+        setRound(savedBattle.round ?? 0);
 
-      setActiveSkills(
-        savedBattle.activeSkills ?? INITIAL_ACTIVE_SKILLS
-      );
+        setActiveSkills(
+          savedBattle.activeSkills ?? INITIAL_ACTIVE_SKILLS
+        );
 
-      setCurrentPassageId(
-        passages.some(
-          (passage) =>
-            passage.id === savedBattle.currentPassageId
-        )
-          ? savedBattle.currentPassageId
-          : passages[0].id
-      );
+        setCurrentPassageId(
+          passages.some(
+            (passage) =>
+              passage.id === savedBattle.currentPassageId
+          )
+            ? savedBattle.currentPassageId
+            : passages[0].id
+        );
 
-      setUsedPassageIds(
-        Array.isArray(savedBattle.usedPassageIds)
-          ? savedBattle.usedPassageIds
-          : [passages[0].id]
-      );
+        setUsedPassageIds(
+          Array.isArray(savedBattle.usedPassageIds)
+            ? savedBattle.usedPassageIds
+            : [passages[0].id]
+        );
 
-      setRewardCollected(
-        savedBattle.rewardCollected ?? false
-      );
+        setRewardCollected(
+          savedBattle.rewardCollected ?? false
+        );
 
-      setXpAwarded(savedBattle.xpAwarded ?? false);
+        setXpAwarded(savedBattle.xpAwarded ?? false);
 
-      xpAwardedRef.current =
-        savedBattle.xpAwarded ?? false;
-    } else {
-      setBattle({
-        ...INITIAL_BATTLE_STATE,
-        playerHp: startingHp,
-        playerMaxHp: loadedCharacter.maxHp,
-      });
-    }
+        xpAwardedRef.current =
+          savedBattle.xpAwarded ?? false;
+      } else {
+        setBattle({
+          ...INITIAL_BATTLE_STATE,
+          playerHp: startingHp,
+          playerMaxHp: loadedCharacter.maxHp,
+        });
+      }
 
-    setCharacterLoaded(true);
+      setCharacterLoaded(true);
+    });
   }, []);
 
   // --------------------------------------------------
@@ -449,6 +417,7 @@ export default function BattleInterface({
 
     const battleState: SavedBattleState = {
       storyChoice,
+      enemyId,
       battle,
       round,
       activeSkills,
@@ -487,15 +456,17 @@ export default function BattleInterface({
   useEffect(() => {
     if (!characterLoaded) return;
 
-    setCharacter((previous) => {
-      if (previous.currentHp === battle.playerHp) {
-        return previous;
-      }
+    queueMicrotask(() => {
+      setCharacter((previous) => {
+        if (previous.currentHp === battle.playerHp) {
+          return previous;
+        }
 
-      return {
-        ...previous,
-        currentHp: battle.playerHp,
-      };
+        return {
+          ...previous,
+          currentHp: battle.playerHp,
+        };
+      });
     });
   }, [battle.playerHp, characterLoaded]);
 
@@ -527,15 +498,19 @@ export default function BattleInterface({
     setCharacter(updatedCharacter);
 
     if (updatedCharacter.level > character.level) {
-      setBattle((previous) => ({
-        ...previous,
-        playerHp: updatedCharacter.currentHp,
-        playerMaxHp: updatedCharacter.maxHp,
-      }));
+      queueMicrotask(() => {
+        setBattle((previous) => ({
+          ...previous,
+          playerHp: updatedCharacter.currentHp,
+          playerMaxHp: updatedCharacter.maxHp,
+        }));
+      });
 
-      setLevelUpMessage(
-        `LEVEL UP! You are now level ${updatedCharacter.level}!`
-      );
+      queueMicrotask(() => {
+        setLevelUpMessage(
+          `LEVEL UP! You are now level ${updatedCharacter.level}!`
+        );
+      });
     }
   }, [
     battle.status,
@@ -659,7 +634,7 @@ export default function BattleInterface({
           lastEnemyDamage: reducedDamage,
           status:
             restoredHp > 0 ? "player-turn" : "defeat",
-          message: `Your attack failed! Iron Guard reduced the Goblin's damage to ${reducedDamage}.`,
+          message: `Your attack failed! Iron Guard reduced the ${enemyName}'s damage to ${reducedDamage}.`,
         };
       }
 
@@ -765,7 +740,7 @@ export default function BattleInterface({
           ? "victory"
           : next.status,
         message: bonusDefeatedEnemy
-          ? `Your class skill dealt ${boostedDamage} damage and defeated the Goblin Warrior!`
+          ? `Your class skill dealt ${boostedDamage} damage and defeated the ${enemyName}!`
           : `Your class skill empowered your attack! You dealt ${boostedDamage} damage.`,
       };
     }
@@ -929,6 +904,7 @@ export default function BattleInterface({
 
     if (existingItem) {
       setRewardCollected(true);
+      onVictory?.();
       return;
     }
 
@@ -949,6 +925,7 @@ export default function BattleInterface({
     );
 
     setRewardCollected(true);
+    onVictory?.();
   }
 
   // --------------------------------------------------
@@ -1138,7 +1115,7 @@ export default function BattleInterface({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-400">
-            Goblin Warrior Encounter
+            {enemyName} Encounter
           </p>
 
           <h2 className="mt-1 text-2xl font-bold">
@@ -1226,7 +1203,7 @@ export default function BattleInterface({
 
             <TypingEngine
               key={`${character.characterClass}-${round}-${currentPassage.id}`}
-              passage={classTypingPassage}
+              passage={currentPassage.text}
               duration={60}
               onComplete={handleTypingComplete}
             />
@@ -1238,7 +1215,7 @@ export default function BattleInterface({
         <div className="mb-6 rounded-xl border border-amber-400/30 bg-amber-950/20 p-4 text-center">
           <p className="animate-pulse text-sm font-bold text-amber-300">
             {battle.enemyHp <= 0
-              ? "The Goblin Warrior is falling..."
+              ? `The ${enemyName} is falling...`
               : "Your hero is fighting for survival..."}
           </p>
 
@@ -1261,7 +1238,7 @@ export default function BattleInterface({
               </p>
 
               <p className="mt-1 text-xs text-slate-400">
-                Round {round + 1} · Goblin Warrior
+                Round {round + 1} · {enemyName}
               </p>
             </div>
 
@@ -1290,6 +1267,7 @@ export default function BattleInterface({
         <div className="relative">
           <PhaserGame
             playerClass={character.characterClass}
+            enemyId={enemyId}
             onSceneReady={handleSceneReady}
           />
 
@@ -1324,7 +1302,7 @@ export default function BattleInterface({
               <div className="rounded-lg border border-red-300/40 bg-slate-950/90 p-2 shadow-lg backdrop-blur-sm sm:p-3">
                 <div className="mb-1 flex items-center justify-between gap-1">
                   <span className="truncate text-xs font-bold text-red-200 sm:text-sm">
-                    Goblin Warrior
+            {enemyName}
                   </span>
 
                   <span className="whitespace-nowrap text-[10px] font-bold text-red-100 sm:text-xs">
@@ -1414,7 +1392,7 @@ export default function BattleInterface({
                 </h3>
 
                 <p className="mt-2 text-sm text-slate-200">
-                  You defeated the Goblin Warrior!
+                  You defeated the {enemyName}!
                 </p>
 
                 <div className="mt-4 rounded-xl border border-purple-400/30 bg-purple-950/40 p-3 sm:p-4">
@@ -1454,19 +1432,20 @@ export default function BattleInterface({
                     {reward.description}
                   </p>
 
-                  {!rewardCollected ? (
+                  {!rewardReady ? (
                     <button
                       onClick={collectReward}
                       className="mt-3 w-full rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400"
                     >
-                      {hasStoryReward
-                        ? "Already in Inventory"
-                        : "Collect Reward"}
+                      Collect Reward
                     </button>
                   ) : (
-                    <p className="mt-3 text-xs font-bold text-green-400">
-                      Story reward collected!
-                    </p>
+                    <button
+                      onClick={onVictory}
+                      className="mt-3 w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+                    >
+                      Next
+                    </button>
                   )}
                 </div>
 
@@ -1493,7 +1472,7 @@ export default function BattleInterface({
                 </h3>
 
                 <p className="mt-2 text-sm text-slate-200">
-                  The Goblin Warrior has defeated you.
+                  The {enemyName} has defeated you.
                 </p>
 
                 <button

@@ -1,0 +1,523 @@
+{
+  "frames": {
+    "mushroom-attack-00": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-01": {
+      "frame": {
+        "x": 221,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-02": {
+      "frame": {
+        "x": 442,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-03": {
+      "frame": {
+        "x": 663,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-04": {
+      "frame": {
+        "x": 884,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-05": {
+      "frame": {
+        "x": 1105,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-06": {
+      "frame": {
+        "x": 1326,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-07": {
+      "frame": {
+        "x": 1547,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-08": {
+      "frame": {
+        "x": 0,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-09": {
+      "frame": {
+        "x": 221,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-10": {
+      "frame": {
+        "x": 442,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-11": {
+      "frame": {
+        "x": 663,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-12": {
+      "frame": {
+        "x": 884,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-13": {
+      "frame": {
+        "x": 1105,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-14": {
+      "frame": {
+        "x": 1326,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-15": {
+      "frame": {
+        "x": 1547,
+        "y": 156,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-16": {
+      "frame": {
+        "x": 0,
+        "y": 312,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-17": {
+      "frame": {
+        "x": 221,
+        "y": 312,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    },
+    "mushroom-attack-18": {
+      "frame": {
+        "x": 442,
+        "y": 312,
+        "w": 221,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 156
+      },
+      "pivot": {
+        "x": 0.4615,
+        "y": 0.9167
+      },
+      "duration": 62
+    }
+  },
+  "animations": {
+    "mushroom-attack": [
+      "mushroom-attack-00",
+      "mushroom-attack-01",
+      "mushroom-attack-02",
+      "mushroom-attack-03",
+      "mushroom-attack-04",
+      "mushroom-attack-05",
+      "mushroom-attack-06",
+      "mushroom-attack-07",
+      "mushroom-attack-08",
+      "mushroom-attack-09",
+      "mushroom-attack-10",
+      "mushroom-attack-11",
+      "mushroom-attack-12",
+      "mushroom-attack-13",
+      "mushroom-attack-14",
+      "mushroom-attack-15",
+      "mushroom-attack-16",
+      "mushroom-attack-17",
+      "mushroom-attack-18"
+    ]
+  },
+  "meta": {
+    "app": "https://spritecanvas.com",
+    "image": "mushroom-attack.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1768,
+      "h": 468
+    },
+    "scale": "1",
+    "cell": {
+      "w": 221,
+      "h": 156
+    },
+    "fps": 16,
+    "loop": false,
+    "pivot_px": [
+      102,
+      143
+    ],
+    "license": "CC0-1.0"
+  }
+}

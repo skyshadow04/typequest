@@ -8,14 +8,17 @@ import BootScene from "@/game/scenes/BootScene";
 import BattleScene from "@/game/scenes/BattleScene";
 
 type PlayerClass = "warrior" | "archer" | "mage";
+type EnemyId = "goblin-warrior-01" | "mushroom-scout-01";
 
 type PhaserGameProps = {
   playerClass?: PlayerClass;
+  enemyId?: EnemyId;
   onSceneReady?: (scene: BattleScene | null) => void;
 };
 
 export default function PhaserGame({
   playerClass = "warrior",
+  enemyId = "goblin-warrior-01",
   onSceneReady,
 }: PhaserGameProps) {
   const gameContainer = useRef<HTMLDivElement>(null);
@@ -24,8 +27,10 @@ export default function PhaserGame({
   const onSceneReadyRef = useRef(onSceneReady);
 
   // Keep the latest props available without recreating Phaser.
-  playerClassRef.current = playerClass;
-  onSceneReadyRef.current = onSceneReady;
+  useEffect(() => {
+    playerClassRef.current = playerClass;
+    onSceneReadyRef.current = onSceneReady;
+  }, [onSceneReady, playerClass]);
 
   useEffect(() => {
     const container = gameContainer.current;
@@ -41,16 +46,21 @@ export default function PhaserGame({
       pixelArt: true,
       roundPixels: true,
       scene: [BootScene, BattleScene],
+      callbacks: {
+        preBoot: (instance) => {
+          instance.registry.set(
+            "playerClass",
+            playerClassRef.current
+          );
+          instance.registry.set("enemyId", enemyId);
+        },
+      },
       scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
     });
 
-    game.registry.set(
-      "playerClass",
-      playerClassRef.current
-    );
 
     const handleSceneReady = (scene: BattleScene) => {
       onSceneReadyRef.current?.(scene);
@@ -71,7 +81,7 @@ export default function PhaserGame({
 
       game.destroy(true);
     };
-  }, []);
+  }, [enemyId]);
 
   return (
     <div className="w-full overflow-hidden">
